@@ -1,0 +1,1948 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CrediFlow • Gestão de Carteira de Crédito</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              200: '#c7d2fe',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              800: '#3730a3',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .modal-backdrop {
+      background-color: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+  <!-- Navbar Superior -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3.5 gap-3">
+        <!-- Logo e Título -->
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+              <i data-lucide="wallet" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">CrediFlow</h1>
+                <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">Pro Edition</span>
+              </div>
+              <p class="text-xs text-slate-500">Gestão de Carteira de Crédito & Cobranças</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Ações Globais -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="openSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer" title="Configurar encargos de atraso, PIX e Backup">
+            <i data-lucide="settings" class="w-4 h-4 text-slate-600"></i>
+            <span>Encargos & Backup</span>
+          </button>
+          <button onclick="openContractModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm shadow-indigo-200 transition cursor-pointer">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Novo Empréstimo</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Aviso Discreto de Regras Atuais e Armazenamento Local -->
+    <div class="bg-white border border-slate-200/90 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600 shadow-xs">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="inline-flex items-center gap-1 font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg">
+          <i data-lucide="percent" class="w-3.5 h-3.5"></i>
+          Regras de atraso: <span id="banner-rules">2% multa + 0,33%/dia</span>
+        </span>
+        <span id="banner-pix" class="hidden sm:inline-flex items-center gap-1 text-slate-600 bg-slate-100 px-2.5 py-1 rounded-lg">
+          <i data-lucide="qr-code" class="w-3.5 h-3.5 text-emerald-600"></i>
+          PIX: <strong id="banner-pix-value" class="font-medium text-slate-800">Não configurado</strong>
+        </span>
+      </div>
+      <div class="flex items-center gap-1.5 text-slate-500">
+        <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+        <span>Dados salvos localmente no navegador (<code class="text-[11px] bg-slate-100 px-1 py-0.5 rounded">localStorage</code>). Faça backups em JSON regularmente.</span>
+      </div>
+    </div>
+
+    <!-- Painel de Indicadores (KPIs) -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <!-- KPI 1: Capital na Rua -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Capital na Rua</span>
+          <div class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <i data-lucide="banknote" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div>
+          <div id="kpi-capital-ativo" class="text-xl font-extrabold text-slate-900">R$ 0,00</div>
+          <p id="kpi-capital-sub" class="text-xs text-slate-500 mt-1">Total histórico: R$ 0,00</p>
+        </div>
+      </div>
+
+      <!-- KPI 2: Total a Receber -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total a Receber</span>
+          <div class="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="clock" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div>
+          <div id="kpi-a-receber" class="text-xl font-extrabold text-indigo-600">R$ 0,00</div>
+          <p id="kpi-a-receber-sub" class="text-xs text-slate-500 mt-1">0 parcelas em aberto</p>
+        </div>
+      </div>
+
+      <!-- KPI 3: Lucro Previsto -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Lucro Previsto</span>
+          <div class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="trending-up" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div>
+          <div id="kpi-lucro-previsto" class="text-xl font-extrabold text-emerald-600">R$ 0,00</div>
+          <p id="kpi-lucro-sub" class="text-xs text-slate-500 mt-1">Realizado: R$ 0,00</p>
+        </div>
+      </div>
+
+      <!-- KPI 4: Total Já Recebido -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Já Recebido</span>
+          <div class="w-8 h-8 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div>
+          <div id="kpi-recebido" class="text-xl font-extrabold text-slate-900">R$ 0,00</div>
+          <p id="kpi-recebido-sub" class="text-xs text-slate-500 mt-1">0 pagamentos baixados</p>
+        </div>
+      </div>
+
+      <!-- KPI 5: Em Atraso -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Em Atraso</span>
+          <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div>
+          <div id="kpi-atraso-qtd" class="text-xl font-extrabold text-rose-600">0 contratos</div>
+          <p id="kpi-atraso-sub" class="text-xs text-slate-500 mt-1">Vencido: R$ 0,00</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Barra de Filtros e Busca -->
+    <section class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <!-- Abas de Filtro -->
+      <div class="flex flex-wrap items-center gap-1.5" id="filter-tabs">
+        <button data-filter="all" onclick="setFilter('all')" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-indigo-600 text-white">
+          Todos <span id="count-all" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-white/20">0</span>
+        </button>
+        <button data-filter="active" onclick="setFilter('active')" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200">
+          Em Dia <span id="count-active" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-slate-200/80 text-slate-700">0</span>
+        </button>
+        <button data-filter="overdue" onclick="setFilter('overdue')" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200">
+          Atrasados <span id="count-overdue" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-rose-100 text-rose-700">0</span>
+        </button>
+        <button data-filter="paid" onclick="setFilter('paid')" class="filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200">
+          Quitados <span id="count-paid" class="ml-1 px-1.5 py-0.5 text-[11px] rounded-full bg-emerald-100 text-emerald-700">0</span>
+        </button>
+      </div>
+
+      <!-- Campo de Busca -->
+      <div class="relative w-full md:w-80">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+        <input
+          type="text"
+          id="search-input"
+          oninput="handleSearch(this.value)"
+          placeholder="Buscar cliente, CPF ou telefone..."
+          class="w-full pl-10 pr-9 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition"
+        />
+        <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- Lista de Contratos -->
+    <section id="contracts-list" class="space-y-4">
+      <!-- Renderizado dinamicamente via JS -->
+    </section>
+
+    <!-- Estado Vazio -->
+    <section id="empty-state" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center max-w-xl mx-auto">
+      <div class="w-14 h-14 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="folder-open" class="w-7 h-7"></i>
+      </div>
+      <h3 class="text-base font-bold text-slate-900">Nenhum lançamento encontrado</h3>
+      <p id="empty-state-desc" class="text-sm text-slate-500 mt-1 mb-6">
+        Sua carteira está vazia ou nenhum contrato corresponde aos filtros selecionados.
+      </p>
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button onclick="openContractModal()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition cursor-pointer">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>Cadastrar Empréstimo</span>
+        </button>
+        <button onclick="loadSampleData()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+          <i data-lucide="database" class="w-4 h-4"></i>
+          <span>Carregar Dados de Exemplo</span>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: CADASTRAR / EDITAR CONTRATO COMPLETO                          -->
+  <!-- ===================================================================== -->
+  <div id="modal-contract" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden my-auto">
+      <!-- Header -->
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="file-text" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 id="modal-contract-title" class="text-base font-bold text-slate-900">Novo Empréstimo</h2>
+            <p id="modal-contract-subtitle" class="text-xs text-slate-500">Preencha os dados e simule o cronograma antes de salvar</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-contract')" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Form -->
+      <form id="form-contract" onsubmit="saveContract(event)" class="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
+        <input type="hidden" id="contract-id" />
+
+        <!-- Seção Dados do Cliente -->
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">1. Dados do Cliente</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nome do Cliente *</label>
+              <input type="text" id="c-name" required placeholder="Ex.: Carlos Eduardo Silva" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp / Telefone *</label>
+              <input type="text" id="c-phone" required placeholder="Ex.: (73) 99999-8888" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">CPF / Documento</label>
+              <input type="text" id="c-doc" placeholder="000.000.000-00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Seção Condições Financeiras -->
+        <div class="pt-2 border-t border-slate-100">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">2. Condições Financeiras</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Valor Emprestado (R$) *</label>
+              <input type="number" step="0.01" min="1" id="c-principal" required oninput="updateContractPreview()" placeholder="1000.00" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Taxa de Juros (%) *</label>
+              <input type="number" step="0.01" min="0" id="c-rate" required oninput="updateContractPreview()" placeholder="20" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Modalidade de Juros</label>
+              <select id="c-interest-mode" onchange="updateContractPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                <option value="total">Sobre o Montante Total (Fixo)</option>
+                <option value="per_installment">Juros Simples por Parcela</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Qtd. de Parcelas *</label>
+              <input type="number" min="1" max="120" id="c-installments" required oninput="updateContractPreview()" placeholder="4" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Frequência</label>
+              <select id="c-frequency" onchange="updateContractPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                <option value="monthly">Mensal (30 dias)</option>
+                <option value="biweekly">Quinzenal (15 dias)</option>
+                <option value="weekly">Semanal (7 dias)</option>
+                <option value="daily">Diário (1 dia)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Data de Início *</label>
+              <input type="date" id="c-start-date" required onchange="updateContractPreview()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Observações / Garantia</label>
+              <input type="text" id="c-notes" placeholder="Ex.: Promissória assinada, indicação..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Opção Especial ao Editar Contrato Existente -->
+        <div id="edit-contract-mode-box" class="hidden bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-start gap-2.5">
+            <i data-lucide="alert-circle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+            <div>
+              <h4 class="text-xs font-bold text-amber-900">Como deseja aplicar esta edição?</h4>
+              <p id="edit-paid-warning" class="text-xs text-amber-800 mt-0.5 hidden">
+                Atenção: Este contrato já possui <strong id="edit-paid-count">0</strong> parcela(s) paga(s).
+              </p>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-amber-200 cursor-pointer hover:border-indigo-400 transition">
+              <input type="radio" name="edit-strategy" value="keep" checked class="mt-0.5 text-indigo-600 focus:ring-indigo-500" />
+              <div class="text-xs">
+                <span class="font-bold text-slate-800 block">Manter parcelas atuais</span>
+                <span class="text-slate-500">Atualiza apenas dados cadastrais, observações e referência do contrato sem apagar parcelas já ajustadas/pagas.</span>
+              </div>
+            </label>
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl bg-white border border-amber-200 cursor-pointer hover:border-indigo-400 transition">
+              <input type="radio" name="edit-strategy" value="recalculate" class="mt-0.5 text-indigo-600 focus:ring-indigo-500" />
+              <div class="text-xs">
+                <span class="font-bold text-rose-700 block">Recalcular cronograma</span>
+                <span class="text-slate-500">Substitui as parcelas atuais pelos novos valores, datas e quantidade simulados abaixo.</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Card de Prévia Dinâmica -->
+        <div class="bg-gradient-to-br from-indigo-50 via-slate-50 to-violet-50 border border-indigo-100 rounded-2xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 flex items-center gap-1.5">
+              <i data-lucide="calculator" class="w-3.5 h-3.5"></i>
+              Prévia da Simulação
+            </span>
+            <span id="preview-mode-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white text-indigo-700 border border-indigo-100">Juros Fixos</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="bg-white/90 rounded-xl p-2.5 border border-slate-100">
+              <span class="text-[11px] text-slate-500 block">Valor da Parcela</span>
+              <strong id="prev-installment" class="text-sm sm:text-base font-extrabold text-indigo-700">R$ 0,00</strong>
+            </div>
+            <div class="bg-white/90 rounded-xl p-2.5 border border-slate-100">
+              <span class="text-[11px] text-slate-500 block">Total a Receber</span>
+              <strong id="prev-total" class="text-sm sm:text-base font-extrabold text-slate-900">R$ 0,00</strong>
+            </div>
+            <div class="bg-white/90 rounded-xl p-2.5 border border-slate-100">
+              <span class="text-[11px] text-slate-500 block">Lucro (Juros)</span>
+              <strong id="prev-profit" class="text-sm sm:text-base font-extrabold text-emerald-600">R$ 0,00</strong>
+            </div>
+            <div class="bg-white/90 rounded-xl p-2.5 border border-slate-100">
+              <span class="text-[11px] text-slate-500 block">1º Vencimento</span>
+              <strong id="prev-first-due" class="text-sm sm:text-base font-extrabold text-slate-800">--/--/----</strong>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer Buttons -->
+        <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-contract')" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition cursor-pointer">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span id="btn-save-contract-text">Salvar Empréstimo</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: EDITAR / ADICIONAR PARCELA INDIVIDUAL                        -->
+  <!-- ===================================================================== -->
+  <div id="modal-installment" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden my-auto">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="edit-3" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 id="modal-inst-title" class="text-base font-bold text-slate-900">Editar Parcela</h2>
+            <p id="modal-inst-subtitle" class="text-xs text-slate-500">Cliente • Parcela #1</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-installment')" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="form-installment" onsubmit="saveInstallmentEdit(event)" class="p-6 space-y-4">
+        <input type="hidden" id="inst-contract-id" />
+        <input type="hidden" id="inst-id" />
+        <input type="hidden" id="inst-is-new" value="0" />
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Número da Parcela</label>
+            <input type="number" min="1" id="inst-number" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Data de Vencimento *</label>
+            <input type="date" id="inst-due-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Valor da Parcela (R$) *</label>
+            <input type="number" step="0.01" min="0" id="inst-amount" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+            <select id="inst-status" onchange="togglePaidFields()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+              <option value="pending">Pendente</option>
+              <option value="paid">Paga</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Campos de Pagamento (exibidos quando Status = Paga) -->
+        <div id="inst-paid-fields" class="hidden bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5 space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-emerald-900 mb-1">Data do Pagamento</label>
+              <input type="date" id="inst-paid-date" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-emerald-900 mb-1">Valor Efetivo Pago (R$)</label>
+              <input type="number" step="0.01" min="0" id="inst-paid-amount" class="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-white text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Observação da Parcela</label>
+          <input type="text" id="inst-note" placeholder="Ex.: Pago via Pix parcial, acordo prorrogado..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-installment')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition cursor-pointer">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>Salvar Parcela</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: BAIXA RÁPIDA DE PARCELA (COM ENCARGOS EDITÁVEIS)             -->
+  <!-- ===================================================================== -->
+  <div id="modal-pay" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden my-auto">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-emerald-50/50">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Confirmar Recebimento</h2>
+            <p id="pay-modal-subtitle" class="text-xs text-slate-500">Baixa de parcela</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-pay')" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="confirmQuickPay(event)" class="p-6 space-y-4">
+        <input type="hidden" id="pay-contract-id" />
+        <input type="hidden" id="pay-inst-id" />
+
+        <!-- Resumo de Cálculo de Atraso -->
+        <div id="pay-breakdown-box" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-xs space-y-1.5">
+          <div class="flex justify-between text-slate-600">
+            <span>Valor original da parcela:</span>
+            <strong id="pay-orig-amount">R$ 0,00</strong>
+          </div>
+          <div id="pay-late-row" class="hidden flex justify-between text-rose-600">
+            <span id="pay-late-label">Encargos de atraso (0 dias):</span>
+            <strong id="pay-late-charges">+ R$ 0,00</strong>
+          </div>
+          <div class="flex justify-between text-slate-900 pt-1.5 border-t border-slate-200 text-sm">
+            <span class="font-semibold">Total sugerido:</span>
+            <strong id="pay-suggested-total" class="text-emerald-700">R$ 0,00</strong>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Data do Recebimento *</label>
+            <input type="date" id="pay-date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Valor Recebido (R$) *</label>
+            <input type="number" step="0.01" min="0" id="pay-amount" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-emerald-700 focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Observação do Pagamento (opcional)</label>
+          <input type="text" id="pay-note" placeholder="Ex.: Recebido via PIX, desconto de mora..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-pay')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+            Cancelar
+          </button>
+          <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition cursor-pointer">
+            <i data-lucide="check" class="w-4 h-4"></i>
+            <span>Confirmar Baixa</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 4: ENCARGOS DE ATRASO, PIX & BACKUP JSON                        -->
+  <!-- ===================================================================== -->
+  <div id="modal-settings" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden my-auto">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/60">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-slate-200/80 text-slate-700 flex items-center justify-center">
+            <i data-lucide="sliders" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Encargos, Cobrança & Backup</h2>
+            <p class="text-xs text-slate-500">Configure regras de atraso, chave PIX e segurança dos dados</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-settings')" class="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-6 max-h-[82vh] overflow-y-auto">
+        <!-- Formulário de Regras e PIX -->
+        <form onsubmit="saveSettings(event)" class="space-y-4">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Regras de Atraso & Chave PIX</h3>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Multa Fixa por Atraso (%)</label>
+              <input type="number" step="0.01" min="0" id="set-fine" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Juros de Mora (% ao dia)</label>
+              <input type="number" step="0.01" min="0" id="set-daily-interest" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Chave PIX para Mensagens de Cobrança</label>
+            <input type="text" id="set-pix" placeholder="CPF, Celular, E-mail ou Chave Aleatória" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          </div>
+          <div class="flex justify-end">
+            <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition cursor-pointer">
+              <i data-lucide="save" class="w-4 h-4"></i>
+              <span>Salvar Configurações</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- Seção de Backup JSON -->
+        <div class="pt-5 border-t border-slate-200 space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Backup & Restauração (JSON)</h3>
+          <p class="text-xs text-slate-500">
+            Exporte sua carteira para um arquivo <strong>.json</strong> seguro ou restaure dados de um backup anterior.
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" onclick="exportBackupJSON()" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+              <i data-lucide="download" class="w-4 h-4 text-indigo-600"></i>
+              <span>Exportar Backup (.json)</span>
+            </button>
+            <label class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+              <i data-lucide="upload" class="w-4 h-4 text-emerald-600"></i>
+              <span>Restaurar Backup (.json)</span>
+              <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden" />
+            </label>
+          </div>
+          <div class="pt-2">
+            <button type="button" onclick="loadSampleData(); closeModal('modal-settings')" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition cursor-pointer">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span>Carregar Dados de Exemplo para Teste</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 5: CONFIRMAÇÃO PERSONALIZADA (SUBSTITUI CONFIRM NATIVO)         -->
+  <!-- ===================================================================== -->
+  <div id="modal-confirm" class="fixed inset-0 z-50 hidden modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden p-6 space-y-4">
+      <div class="flex items-start gap-3">
+        <div id="confirm-icon-wrap" class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirm-title" class="text-base font-bold text-slate-900">Confirmar Ação</h3>
+          <p id="confirm-message" class="text-xs text-slate-600 mt-1 leading-relaxed">Tem certeza que deseja continuar?</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="confirm-cancel-btn" onclick="closeModal('modal-confirm')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+          Cancelar
+        </button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition cursor-pointer">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Container de Toasts -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT - LÓGICA COMPLETA DA APLICAÇÃO                             -->
+  <!-- ===================================================================== -->
+  <script>
+    // Chaves do localStorage
+    const STORAGE_KEY_CONTRACTS = 'crediflow_contracts_v2';
+    const STORAGE_KEY_SETTINGS = 'crediflow_settings_v2';
+
+    // Estado Global
+    let contracts = [];
+    let settings = {
+      finePercent: 2.0,
+      dailyInterestPercent: 0.33,
+      pixKey: ''
+    };
+    let currentFilter = 'all';
+    let searchQuery = '';
+    let expandedContracts = new Set();
+
+    // Inicialização
+    document.addEventListener('DOMContentLoaded', () => {
+      loadFromStorage();
+      renderAll();
+      lucide.createIcons();
+    });
+
+    // ---------------------------------------------------------------------
+    // PERSISTÊNCIA (LOCALSTORAGE)
+    // ---------------------------------------------------------------------
+    function loadFromStorage() {
+      try {
+        const savedContracts = localStorage.getItem(STORAGE_KEY_CONTRACTS);
+        const savedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
+        if (savedContracts) {
+          contracts = JSON.parse(savedContracts);
+        }
+        if (savedSettings) {
+          settings = { ...settings, ...JSON.parse(savedSettings) };
+        }
+      } catch (e) {
+        console.error('Erro ao ler localStorage:', e);
+        showToast('Erro ao carregar dados salvos localmente.', 'error');
+      }
+    }
+
+    function saveToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_CONTRACTS, JSON.stringify(contracts));
+        localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+      } catch (e) {
+        console.error('Erro ao salvar no localStorage:', e);
+        showToast('Erro ao salvar dados no navegador.', 'error');
+      }
+    }
+
+    // ---------------------------------------------------------------------
+    // UTILITÁRIOS DE DATA, MOEDA E CÁLCULOS
+    // ---------------------------------------------------------------------
+    function formatCurrency(val) {
+      const num = Number(val) || 0;
+      return num.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60000);
+      return local.toISOString().split('T')[0];
+    }
+
+    function formatDateBR(isoDate) {
+      if (!isoDate) return '--/--/----';
+      const parts = isoDate.split('-');
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function addPeriodToDate(isoDate, frequency, step) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const date = new Date(y, m - 1, d);
+      if (frequency === 'monthly') {
+        date.setMonth(date.getMonth() + step);
+      } else if (frequency === 'biweekly') {
+        date.setDate(date.getDate() + step * 15);
+      } else if (frequency === 'weekly') {
+        date.setDate(date.getDate() + step * 7);
+      } else if (frequency === 'daily') {
+        date.setDate(date.getDate() + step * 1);
+      }
+      const yy = date.getFullYear();
+      const mm = String(date.getMonth() + 1).padStart(2, '0');
+      const dd = String(date.getDate()).padStart(2, '0');
+      return `${yy}-${mm}-${dd}`;
+    }
+
+    function diffDays(fromISO, toISO) {
+      const [y1, m1, d1] = fromISO.split('-').map(Number);
+      const [y2, m2, d2] = toISO.split('-').map(Number);
+      const t1 = Date.UTC(y1, m1 - 1, d1);
+      const t2 = Date.UTC(y2, m2 - 1, d2);
+      return Math.floor((t2 - t1) / (1000 * 60 * 60 * 24));
+    }
+
+    function generateId(prefix = 'id') {
+      return `${prefix}_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    }
+
+    // Cálculo de Simulação Financeira do Contrato
+    function calculateLoanSimulation({ principal, rate, interestMode, installmentsCount, frequency, startDate }) {
+      const p = Number(principal) || 0;
+      const r = Number(rate) || 0;
+      const n = Math.max(1, parseInt(installmentsCount, 10) || 1);
+
+      let totalInterest = 0;
+      if (interestMode === 'per_installment') {
+        // Juros simples aplicados por parcela
+        totalInterest = p * (r / 100) * n;
+      } else {
+        // Sobre o montante total (fixo)
+        totalInterest = p * (r / 100);
+      }
+
+      const totalReceivable = p + totalInterest;
+      const installmentValue = Number((totalReceivable / n).toFixed(2));
+      const firstDueDate = startDate ? addPeriodToDate(startDate, frequency, 1) : '';
+
+      const schedule = [];
+      let accumulated = 0;
+      for (let i = 1; i <= n; i++) {
+        let amt = installmentValue;
+        if (i === n) {
+          // Ajuste de centavos na última parcela
+          amt = Number((totalReceivable - accumulated).toFixed(2));
+        }
+        accumulated += amt;
+        schedule.push({
+          id: generateId('inst'),
+          number: i,
+          dueDate: startDate ? addPeriodToDate(startDate, frequency, i) : getTodayISO(),
+          amount: amt,
+          status: 'pending',
+          paidDate: null,
+          paidAmount: null,
+          note: ''
+        });
+      }
+
+      return {
+        principal: p,
+        totalInterest: Number(totalInterest.toFixed(2)),
+        totalReceivable: Number(totalReceivable.toFixed(2)),
+        installmentValue,
+        firstDueDate,
+        schedule
+      };
+    }
+
+    // Calcula atraso e encargos de uma parcela pendente
+    function getInstallmentLateInfo(inst) {
+      const today = getTodayISO();
+      if (inst.status === 'paid' || !inst.dueDate || inst.dueDate >= today) {
+        return { isOverdue: false, daysLate: 0, fineAmount: 0, interestAmount: 0, totalWithCharges: Number(inst.amount) };
+      }
+      const daysLate = diffDays(inst.dueDate, today);
+      const base = Number(inst.amount) || 0;
+      const fineAmount = base * ((Number(settings.finePercent) || 0) / 100);
+      const interestAmount = base * ((Number(settings.dailyInterestPercent) || 0) / 100) * daysLate;
+      const totalWithCharges = Number((base + fineAmount + interestAmount).toFixed(2));
+      return {
+        isOverdue: daysLate > 0,
+        daysLate,
+        fineAmount: Number(fineAmount.toFixed(2)),
+        interestAmount: Number(interestAmount.toFixed(2)),
+        totalWithCharges
+      };
+    }
+
+    // Status geral do contrato
+    function getContractStatus(contract) {
+      const installments = contract.installments || [];
+      if (installments.length === 0) return 'paid';
+      const pending = installments.filter(i => i.status !== 'paid');
+      if (pending.length === 0) return 'paid';
+      const hasOverdue = pending.some(i => getInstallmentLateInfo(i).isOverdue);
+      return hasOverdue ? 'overdue' : 'active';
+    }
+
+    // ---------------------------------------------------------------------
+    // RENDERIZAÇÃO PRINCIPAL (KPIS, FILTROS E CARDS)
+    // ---------------------------------------------------------------------
+    function renderAll() {
+      updateBanner();
+      updateKPIsAndCounts();
+      renderContractsList();
+      lucide.createIcons();
+    }
+
+    function updateBanner() {
+      const fineStr = String(settings.finePercent).replace('.', ',');
+      const dailyStr = String(settings.dailyInterestPercent).replace('.', ',');
+      document.getElementById('banner-rules').textContent = `${fineStr}% multa + ${dailyStr}%/dia`;
+
+      const pixWrap = document.getElementById('banner-pix');
+      const pixVal = document.getElementById('banner-pix-value');
+      if (settings.pixKey && settings.pixKey.trim() !== '') {
+        pixWrap.classList.remove('hidden');
+        pixWrap.classList.add('inline-flex');
+        pixVal.textContent = settings.pixKey;
+      } else {
+        pixWrap.classList.add('hidden');
+        pixWrap.classList.remove('inline-flex');
+      }
+    }
+
+    function updateKPIsAndCounts() {
+      let capitalAtivo = 0;
+      let capitalHistorico = 0;
+      let totalAReceber = 0;
+      let parcelasAbertasCount = 0;
+      let lucroPrevistoTotal = 0;
+      let lucroRealizado = 0;
+      let totalRecebido = 0;
+      let pagamentosBaixadosCount = 0;
+      let contratosAtrasadosCount = 0;
+      let valorTotalVencido = 0;
+
+      let countAll = contracts.length;
+      let countActive = 0;
+      let countOverdue = 0;
+      let countPaid = 0;
+
+      contracts.forEach(c => {
+        const status = getContractStatus(c);
+        if (status === 'paid') countPaid++;
+        else if (status === 'overdue') countOverdue++;
+        else countActive++;
+
+        const principal = Number(c.principal) || 0;
+        capitalHistorico += principal;
+        if (status !== 'paid') {
+          capitalAtivo += principal;
+        }
+
+        const insts = c.installments || [];
+        const sumScheduled = insts.reduce((acc, i) => acc + (Number(i.amount) || 0), 0);
+        const contractProfit = Math.max(0, sumScheduled - principal);
+        lucroPrevistoTotal += contractProfit;
+
+        // Proporção de lucro realizado baseada no que já foi pago no contrato
+        let contractPaidSum = 0;
+        insts.forEach(inst => {
+          if (inst.status === 'paid') {
+            const pAmt = inst.paidAmount !== null && inst.paidAmount !== undefined ? Number(inst.paidAmount) : Number(inst.amount);
+            totalRecebido += pAmt;
+            contractPaidSum += pAmt;
+            pagamentosBaixadosCount++;
+          } else {
+            const amt = Number(inst.amount) || 0;
+            totalAReceber += amt;
+            parcelasAbertasCount++;
+            const late = getInstallmentLateInfo(inst);
+            if (late.isOverdue) {
+              valorTotalVencido += late.totalWithCharges;
+            }
+          }
+        });
+
+        if (contractPaidSum > principal) {
+          lucroRealizado += (contractPaidSum - principal);
+        }
+
+        if (status === 'overdue') {
+          contratosAtrasadosCount++;
+        }
+      });
+
+      // Atualiza DOM dos KPIs
+      document.getElementById('kpi-capital-ativo').textContent = formatCurrency(capitalAtivo);
+      document.getElementById('kpi-capital-sub').textContent = `Total histórico: ${formatCurrency(capitalHistorico)}`;
+
+      document.getElementById('kpi-a-receber').textContent = formatCurrency(totalAReceber);
+      document.getElementById('kpi-a-receber-sub').textContent = `${parcelasAbertasCount} parcela(s) em aberto`;
+
+      document.getElementById('kpi-lucro-previsto').textContent = formatCurrency(lucroPrevistoTotal);
+      document.getElementById('kpi-lucro-sub').textContent = `Realizado: ${formatCurrency(lucroRealizado)}`;
+
+      document.getElementById('kpi-recebido').textContent = formatCurrency(totalRecebido);
+      document.getElementById('kpi-recebido-sub').textContent = `${pagamentosBaixadosCount} pagamento(s) baixado(s)`;
+
+      document.getElementById('kpi-atraso-qtd').textContent = `${contratosAtrasadosCount} contrato(s)`;
+      document.getElementById('kpi-atraso-sub').textContent = `Vencido c/ encargos: ${formatCurrency(valorTotalVencido)}`;
+
+      // Atualiza contadores das abas
+      document.getElementById('count-all').textContent = countAll;
+      document.getElementById('count-active').textContent = countActive;
+      document.getElementById('count-overdue').textContent = countOverdue;
+      document.getElementById('count-paid').textContent = countPaid;
+    }
+
+    function setFilter(filter) {
+      currentFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const isSelected = btn.getAttribute('data-filter') === filter;
+        if (isSelected) {
+          btn.className = 'filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-indigo-600 text-white';
+        } else {
+          btn.className = 'filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition cursor-pointer bg-slate-100 text-slate-600 hover:bg-slate-200';
+        }
+      });
+      renderContractsList();
+      lucide.createIcons();
+    }
+
+    function handleSearch(val) {
+      searchQuery = val.trim().toLowerCase();
+      const clearBtn = document.getElementById('clear-search-btn');
+      if (searchQuery) clearBtn.classList.remove('hidden');
+      else clearBtn.classList.add('hidden');
+      renderContractsList();
+      lucide.createIcons();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('search-input');
+      input.value = '';
+      handleSearch('');
+    }
+
+    function toggleExpandContract(contractId) {
+      if (expandedContracts.has(contractId)) {
+        expandedContracts.delete(contractId);
+      } else {
+        expandedContracts.add(contractId);
+      }
+      renderContractsList();
+      lucide.createIcons();
+    }
+
+    function renderContractsList() {
+      const container = document.getElementById('contracts-list');
+      const emptyState = document.getElementById('empty-state');
+
+      const filtered = contracts.filter(c => {
+        const status = getContractStatus(c);
+        if (currentFilter !== 'all' && status !== currentFilter) return false;
+        if (searchQuery) {
+          const matchName = (c.clientName || '').toLowerCase().includes(searchQuery);
+          const matchDoc = (c.clientDoc || '').toLowerCase().includes(searchQuery);
+          const matchPhone = (c.clientPhone || '').toLowerCase().includes(searchQuery);
+          return matchName || matchDoc || matchPhone;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+
+      const freqLabels = {
+        monthly: 'Mensal',
+        biweekly: 'Quinzenal',
+        weekly: 'Semanal',
+        daily: 'Diário'
+      };
+
+      container.innerHTML = filtered.map(contract => {
+        const status = getContractStatus(contract);
+        const insts = contract.installments || [];
+        const paidInsts = insts.filter(i => i.status === 'paid');
+        const totalContractAmount = insts.reduce((acc, i) => acc + (Number(i.amount) || 0), 0);
+        const totalPaidAmount = paidInsts.reduce((acc, i) => acc + (i.paidAmount !== null ? Number(i.paidAmount) : Number(i.amount)), 0);
+        const progressPercent = insts.length > 0 ? Math.round((paidInsts.length / insts.length) * 100) : 100;
+        const isExpanded = expandedContracts.has(contract.id) || status === 'overdue';
+
+        // Próxima parcela em aberto (para botão rápido de WhatsApp no cabeçalho)
+        const nextPending = insts.find(i => i.status !== 'paid');
+
+        // Badge de Status
+        let statusBadge = '';
+        if (status === 'paid') {
+          statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Quitado</span>`;
+        } else if (status === 'overdue') {
+          statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"><i data-lucide="alert-circle" class="w-3.5 h-3.5"></i> Em Atraso</span>`;
+        } else {
+          statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200"><i data-lucide="clock" class="w-3.5 h-3.5"></i> Em Dia</span>`;
+        }
+
+        // Renderiza linhas das parcelas
+        const installmentsRows = insts.map(inst => {
+          const late = getInstallmentLateInfo(inst);
+          const isPaid = inst.status === 'paid';
+
+          let rowBadge = '';
+          if (isPaid) {
+            rowBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 text-emerald-800">Paga em ${formatDateBR(inst.paidDate)}</span>`;
+          } else if (late.isOverdue) {
+            rowBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-100 text-rose-800">${late.daysLate} dia(s) de atraso</span>`;
+          } else {
+            rowBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600">Pendente</span>`;
+          }
+
+          return `
+            <div class="p-3.5 rounded-xl border ${isPaid ? 'bg-slate-50/70 border-slate-200/70' : late.isOverdue ? 'bg-rose-50/40 border-rose-200' : 'bg-white border-slate-200'} flex flex-col lg:flex-row lg:items-center justify-between gap-3 transition">
+              <!-- Info Parcela -->
+              <div class="flex items-start sm:items-center gap-3">
+                <div class="w-8 h-8 rounded-lg ${isPaid ? 'bg-emerald-100 text-emerald-700' : late.isOverdue ? 'bg-rose-100 text-rose-700' : 'bg-indigo-50 text-indigo-700'} font-bold text-xs flex items-center justify-center shrink-0">
+                  #${inst.number}
+                </div>
+                <div class="space-y-0.5">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm font-bold text-slate-900">${formatCurrency(inst.amount)}</span>
+                    ${!isPaid && late.isOverdue ? `<span class="text-xs font-semibold text-rose-600">(Atualizado: ${formatCurrency(late.totalWithCharges)})</span>` : ''}
+                    ${isPaid && inst.paidAmount !== null && Number(inst.paidAmount) !== Number(inst.amount) ? `<span class="text-xs font-semibold text-emerald-700">(Pago: ${formatCurrency(inst.paidAmount)})</span>` : ''}
+                    ${rowBadge}
+                  </div>
+                  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                    <span class="inline-flex items-center gap-1"><i data-lucide="calendar" class="w-3 h-3"></i> Venc.: <strong class="font-medium text-slate-700">${formatDateBR(inst.dueDate)}</strong></span>
+                    ${inst.note ? `<span class="inline-flex items-center gap-1 text-indigo-600 bg-indigo-50/80 px-2 py-0.5 rounded"><i data-lucide="message-square" class="w-3 h-3"></i> ${escapeHTML(inst.note)}</span>` : ''}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Ações da Parcela -->
+              <div class="flex flex-wrap items-center gap-1.5 sm:justify-end">
+                ${!isPaid ? `
+                  <button onclick="openQuickPayModal('${contract.id}', '${inst.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 transition cursor-pointer" title="Dar baixa nesta parcela">
+                    <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                    <span>Baixar</span>
+                  </button>
+                  <button onclick="sendWhatsAppReminder('${contract.id}', '${inst.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition cursor-pointer" title="Cobrar esta parcela no WhatsApp">
+                    <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                    <span>Cobrar</span>
+                  </button>
+                ` : `
+                  <button onclick="undoInstallmentPayment('${contract.id}', '${inst.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-amber-700 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition cursor-pointer" title="Estornar pagamento (voltar para Pendente)">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span>Estornar</span>
+                  </button>
+                `}
+                <button onclick="openEditInstallmentModal('${contract.id}', '${inst.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer" title="Editar valor, vencimento, status ou observação da parcela">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5 text-indigo-600"></i>
+                  <span>Editar</span>
+                </button>
+                <button onclick="confirmDeleteInstallment('${contract.id}', '${inst.id}')" class="inline-flex items-center justify-center p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer" title="Excluir esta parcela">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <article class="bg-white rounded-2xl border ${status === 'overdue' ? 'border-rose-200/90' : 'border-slate-200/90'} shadow-xs overflow-hidden transition">
+            <!-- Cabeçalho do Card do Contrato -->
+            <div class="p-4 sm:p-5">
+              <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <!-- Dados Principais do Cliente -->
+                <div class="space-y-1.5">
+                  <div class="flex flex-wrap items-center gap-2.5">
+                    <h3 class="text-base sm:text-lg font-bold text-slate-900">${escapeHTML(contract.clientName)}</h3>
+                    ${statusBadge}
+                    <span class="text-xs font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600">
+                      ${freqLabels[contract.frequency] || 'Mensal'} • ${contract.rate}% a.p.
+                    </span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+                    <span class="inline-flex items-center gap-1"><i data-lucide="phone" class="w-3.5 h-3.5 text-slate-400"></i> ${escapeHTML(contract.clientPhone || 'Sem telefone')}</span>
+                    ${contract.clientDoc ? `<span class="inline-flex items-center gap-1"><i data-lucide="id-card" class="w-3.5 h-3.5 text-slate-400"></i> ${escapeHTML(contract.clientDoc)}</span>` : ''}
+                    <span class="inline-flex items-center gap-1"><i data-lucide="calendar-days" class="w-3.5 h-3.5 text-slate-400"></i> Início: ${formatDateBR(contract.startDate)}</span>
+                  </div>
+                  ${contract.notes ? `
+                    <p class="text-xs text-slate-600 bg-slate-50 border border-slate-100 rounded-lg px-2.5 py-1.5 inline-flex items-center gap-1.5 mt-1">
+                      <i data-lucide="shield-check" class="w-3.5 h-3.5 text-indigo-500 shrink-0"></i>
+                      <span>${escapeHTML(contract.notes)}</span>
+                    </p>
+                  ` : ''}
+                </div>
+
+                <!-- Resumo Financeiro + Botões de Ação do Contrato -->
+                <div class="flex flex-col sm:flex-row sm:items-center gap-4 lg:justify-end">
+                  <div class="grid grid-cols-3 gap-3 bg-slate-50 px-3.5 py-2.5 rounded-xl border border-slate-100 text-left sm:text-right">
+                    <div>
+                      <span class="text-[11px] text-slate-500 block">Emprestado</span>
+                      <strong class="text-xs sm:text-sm font-bold text-slate-800">${formatCurrency(contract.principal)}</strong>
+                    </div>
+                    <div>
+                      <span class="text-[11px] text-slate-500 block">Total Contrato</span>
+                      <strong class="text-xs sm:text-sm font-bold text-indigo-700">${formatCurrency(totalContractAmount)}</strong>
+                    </div>
+                    <div>
+                      <span class="text-[11px] text-slate-500 block">Já Pago</span>
+                      <strong class="text-xs sm:text-sm font-bold text-emerald-600">${formatCurrency(totalPaidAmount)}</strong>
+                    </div>
+                  </div>
+
+                  <!-- Botões de Edição e Ações do Contrato -->
+                  <div class="flex flex-wrap items-center gap-2">
+                    ${nextPending ? `
+                      <button onclick="sendWhatsAppReminder('${contract.id}', '${nextPending.id}')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition cursor-pointer" title="Enviar cobrança da próxima parcela no WhatsApp">
+                        <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                        <span>WhatsApp</span>
+                      </button>
+                    ` : ''}
+                    <button onclick="openContractModal('${contract.id}')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition cursor-pointer" title="Editar dados cadastrais ou valores financeiros do contrato">
+                      <i data-lucide="edit" class="w-3.5 h-3.5"></i>
+                      <span>Editar Contrato</span>
+                    </button>
+                    <button onclick="confirmDeleteContract('${contract.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition cursor-pointer" title="Excluir Contrato">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Barra de Progresso + Botão Expandir Parcelas -->
+              <div class="mt-4 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-3 flex-1 max-w-md">
+                  <div class="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div class="h-full ${status === 'paid' ? 'bg-emerald-500' : status === 'overdue' ? 'bg-rose-500' : 'bg-indigo-600'} rounded-full transition-all duration-300" style="width: ${progressPercent}%"></div>
+                  </div>
+                  <span class="text-xs font-semibold text-slate-600 whitespace-nowrap">${paidInsts.length}/${insts.length} parcelas (${progressPercent}%)</span>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <button onclick="openNewInstallmentModal('${contract.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium text-indigo-700 bg-indigo-50/70 hover:bg-indigo-100 transition cursor-pointer">
+                    <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+                    <span>+ Parcela Extra</span>
+                  </button>
+                  <button onclick="toggleExpandContract('${contract.id}')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer">
+                    <span>${isExpanded ? 'Ocultar Parcelas' : 'Gerenciar Parcelas'}</span>
+                    <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Lista de Parcelas (Expandível) -->
+            ${isExpanded ? `
+              <div class="bg-slate-50/80 border-t border-slate-200/80 p-4 sm:p-5 space-y-2.5">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Cronograma de Parcelas (${insts.length})</span>
+                  <span class="text-[11px] text-slate-400">Clique em "Editar" em qualquer parcela para alterar valor, data ou status</span>
+                </div>
+                ${insts.length > 0 ? installmentsRows : '<p class="text-xs text-slate-500 py-2">Nenhuma parcela cadastrada neste contrato.</p>'}
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    // ---------------------------------------------------------------------
+    // MODAL 1: CRIAR OU EDITAR CONTRATO COMPLETO
+    // ---------------------------------------------------------------------
+    function openContractModal(contractId = null) {
+      const form = document.getElementById('form-contract');
+      form.reset();
+
+      const idInput = document.getElementById('contract-id');
+      const titleEl = document.getElementById('modal-contract-title');
+      const subEl = document.getElementById('modal-contract-subtitle');
+      const btnTextEl = document.getElementById('btn-save-contract-text');
+      const editModeBox = document.getElementById('edit-contract-mode-box');
+      const paidWarning = document.getElementById('edit-paid-warning');
+
+      if (contractId) {
+        const contract = contracts.find(c => c.id === contractId);
+        if (!contract) return;
+
+        idInput.value = contract.id;
+        titleEl.textContent = 'Editar Contrato';
+        subEl.textContent = 'Altere dados do cliente, observações ou recalcule o cronograma financeiro';
+        btnTextEl.textContent = 'Salvar Alterações';
+
+        document.getElementById('c-name').value = contract.clientName || '';
+        document.getElementById('c-phone').value = contract.clientPhone || '';
+        document.getElementById('c-doc').value = contract.clientDoc || '';
+        document.getElementById('c-principal').value = contract.principal;
+        document.getElementById('c-rate').value = contract.rate;
+        document.getElementById('c-interest-mode').value = contract.interestMode || 'total';
+        document.getElementById('c-installments').value = contract.installmentsCount || (contract.installments ? contract.installments.length : 1);
+        document.getElementById('c-frequency').value = contract.frequency || 'monthly';
+        document.getElementById('c-start-date').value = contract.startDate || getTodayISO();
+        document.getElementById('c-notes').value = contract.notes || '';
+
+        // Mostra opções de estratégia de edição
+        editModeBox.classList.remove('hidden');
+        document.querySelector('input[name="edit-strategy"][value="keep"]').checked = true;
+
+        const paidCount = (contract.installments || []).filter(i => i.status === 'paid').length;
+        if (paidCount > 0) {
+          paidWarning.classList.remove('hidden');
+          document.getElementById('edit-paid-count').textContent = paidCount;
+        } else {
+          paidWarning.classList.add('hidden');
+        }
+      } else {
+        idInput.value = '';
+        titleEl.textContent = 'Novo Empréstimo';
+        subEl.textContent = 'Preencha os dados e simule o cronograma antes de salvar';
+        btnTextEl.textContent = 'Salvar Empréstimo';
+        editModeBox.classList.add('hidden');
+
+        document.getElementById('c-principal').value = '1000';
+        document.getElementById('c-rate').value = '20';
+        document.getElementById('c-interest-mode').value = 'total';
+        document.getElementById('c-installments').value = '4';
+        document.getElementById('c-frequency').value = 'monthly';
+        document.getElementById('c-start-date').value = getTodayISO();
+      }
+
+      updateContractPreview();
+      openModal('modal-contract');
+      lucide.createIcons();
+    }
+
+    function updateContractPreview() {
+      const principal = document.getElementById('c-principal').value;
+      const rate = document.getElementById('c-rate').value;
+      const interestMode = document.getElementById('c-interest-mode').value;
+      const installmentsCount = document.getElementById('c-installments').value;
+      const frequency = document.getElementById('c-frequency').value;
+      const startDate = document.getElementById('c-start-date').value;
+
+      const sim = calculateLoanSimulation({
+        principal,
+        rate,
+        interestMode,
+        installmentsCount,
+        frequency,
+        startDate
+      });
+
+      document.getElementById('prev-installment').textContent = formatCurrency(sim.installmentValue);
+      document.getElementById('prev-total').textContent = formatCurrency(sim.totalReceivable);
+      document.getElementById('prev-profit').textContent = formatCurrency(sim.totalInterest);
+      document.getElementById('prev-first-due').textContent = formatDateBR(sim.firstDueDate);
+      document.getElementById('preview-mode-badge').textContent =
+        interestMode === 'per_installment' ? 'Juros p/ Parcela' : 'Juros Fixos';
+    }
+
+    function saveContract(event) {
+      event.preventDefault();
+
+      const id = document.getElementById('contract-id').value;
+      const clientName = document.getElementById('c-name').value.trim();
+      const clientPhone = document.getElementById('c-phone').value.trim();
+      const clientDoc = document.getElementById('c-doc').value.trim();
+      const principal = Number(document.getElementById('c-principal').value);
+      const rate = Number(document.getElementById('c-rate').value);
+      const interestMode = document.getElementById('c-interest-mode').value;
+      const installmentsCount = parseInt(document.getElementById('c-installments').value, 10);
+      const frequency = document.getElementById('c-frequency').value;
+      const startDate = document.getElementById('c-start-date').value;
+      const notes = document.getElementById('c-notes').value.trim();
+
+      const sim = calculateLoanSimulation({
+        principal,
+        rate,
+        interestMode,
+        installmentsCount,
+        frequency,
+        startDate
+      });
+
+      if (id) {
+        // Editando contrato existente
+        const idx = contracts.findIndex(c => c.id === id);
+        if (idx === -1) return;
+
+        const strategy = document.querySelector('input[name="edit-strategy"]:checked')?.value || 'keep';
+        const existing = contracts[idx];
+
+        contracts[idx] = {
+          ...existing,
+          clientName,
+          clientPhone,
+          clientDoc,
+          principal,
+          rate,
+          interestMode,
+          installmentsCount,
+          frequency,
+          startDate,
+          notes,
+          installments: strategy === 'recalculate' ? sim.schedule : existing.installments
+        };
+
+        expandedContracts.add(id);
+        showToast(
+          strategy === 'recalculate'
+            ? 'Contrato atualizado e cronograma recalculado!'
+            : 'Dados cadastrais do contrato atualizados!',
+          'success'
+        );
+      } else {
+        // Novo contrato
+        const newId = generateId('ctr');
+        const newContract = {
+          id: newId,
+          createdAt: new Date().toISOString(),
+          clientName,
+          clientPhone,
+          clientDoc,
+          principal,
+          rate,
+          interestMode,
+          installmentsCount,
+          frequency,
+          startDate,
+          notes,
+          installments: sim.schedule
+        };
+        contracts.unshift(newContract);
+        expandedContracts.add(newId);
+        showToast('Empréstimo cadastrado com sucesso!', 'success');
+      }
+
+      saveToStorage();
+      closeModal('modal-contract');
+      renderAll();
+    }
+
+    // ---------------------------------------------------------------------
+    // MODAL 2: EDITAR OU ADICIONAR PARCELA INDIVIDUAL
+    // ---------------------------------------------------------------------
+    function openEditInstallmentModal(contractId, instId) {
+      const contract = contracts.find(c => c.id === contractId);
+      if (!contract) return;
+      const inst = (contract.installments || []).find(i => i.id === instId);
+      if (!inst) return;
+
+      document.getElementById('modal-inst-title').textContent = 'Editar Parcela';
+      document.getElementById('modal-inst-subtitle').textContent = `${contract.clientName} • Parcela #${inst.number}`;
+      document.getElementById('inst-contract-id').value = contractId;
+      document.getElementById('inst-id').value = instId;
+      document.getElementById('inst-is-new').value = '0';
+
+      document.getElementById('inst-number').value = inst.number;
+      document.getElementById('inst-due-date').value = inst.dueDate;
+      document.getElementById('inst-amount').value = inst.amount;
+      document.getElementById('inst-status').value = inst.status || 'pending';
+      document.getElementById('inst-paid-date').value = inst.paidDate || getTodayISO();
+      document.getElementById('inst-paid-amount').value = inst.paidAmount !== null && inst.paidAmount !== undefined ? inst.paidAmount : inst.amount;
+      document.getElementById('inst-note').value = inst.note || '';
+
+      togglePaidFields();
+      openModal('modal-installment');
+      lucide.createIcons();
+    }
+
+    function openNewInstallmentModal(contractId) {
+      const contract = contracts.find(c => c.id === contractId);
+      if (!contract) return;
+      const insts = contract.installments || [];
+      const nextNum = insts.length > 0 ? Math.max(...insts.map(i => Number(i.number) || 0)) + 1 : 1;
+      const lastInst = insts[insts.length - 1];
+      const suggestedDue = lastInst ? addPeriodToDate(lastInst.dueDate, contract.frequency || 'monthly', 1) : getTodayISO();
+      const suggestedAmt = lastInst ? lastInst.amount : 100;
+
+      document.getElementById('modal-inst-title').textContent = 'Adicionar Parcela Extra / Avulsa';
+      document.getElementById('modal-inst-subtitle').textContent = `${contract.clientName} • Nova parcela`;
+      document.getElementById('inst-contract-id').value = contractId;
+      document.getElementById('inst-id').value = '';
+      document.getElementById('inst-is-new').value = '1';
+
+      document.getElementById('inst-number').value = nextNum;
+      document.getElementById('inst-due-date').value = suggestedDue;
+      document.getElementById('inst-amount').value = suggestedAmt;
+      document.getElementById('inst-status').value = 'pending';
+      document.getElementById('inst-paid-date').value = getTodayISO();
+      document.getElementById('inst-paid-amount').value = suggestedAmt;
+      document.getElementById('inst-note').value = 'Parcela adicional / renegociação';
+
+      togglePaidFields();
+      openModal('modal-installment');
+      lucide.createIcons();
+    }
+
+    function togglePaidFields() {
+      const status = document.getElementById('inst-status').value;
+      const box = document.getElementById('inst-paid-fields');
+      if (status === 'paid') {
+        box.classList.remove('hidden');
+        const paidAmtInput = document.getElementById('inst-paid-amount');
+        if (!paidAmtInput.value) {
+          paidAmtInput.value = document.getElementById('inst-amount').value;
+        }
+      } else {
+        box.classList.add('hidden');
+      }
+    }
+
+    function saveInstallmentEdit(event) {
+      event.preventDefault();
+      const contractId = document.getElementById('inst-contract-id').value;
+      const instId = document.getElementById('inst-id').value;
+      const isNew = document.getElementById('inst-is-new').value === '1';
+
+      const contract = contracts.find(c => c.id === contractId);
+      if (!contract) return;
+
+      const number = parseInt(document.getElementById('inst-number').value, 10) || 1;
+      const dueDate = document.getElementById('inst-due-date').value;
+      const amount = Number(document.getElementById('inst-amount').value) || 0;
+      const status = document.getElementById('inst-status').value;
+      const paidDate = status === 'paid' ? (document.getElementById('inst-paid-date').value || getTodayISO()) : null;
+      const paidAmount = status === 'paid' ? Number(document.getElementById('inst-paid-amount').value || amount) : null;
+      const note = document.getElementById('inst-note').value.trim();
+
+      if (isNew) {
+        contract.installments.push({
+          id: generateId('inst'),
+          number,
+          dueDate,
+          amount,
+          status,
+          paidDate,
+          paidAmount,
+          note
+        });
+        contract.installmentsCount = contract.installments.length;
+        showToast('Parcela extra adicionada ao contrato!', 'success');
+      } else {
+        const instIdx = contract.installments.findIndex(i => i.id === instId);
+        if (instIdx === -1) return;
+        contract.installments[instIdx] = {
+          ...contract.installments[instIdx],
+          number,
+          dueDate,
+          amount,
+          status,
+          paidDate,
+          paidAmount,
+          note
+        };
+        showToast('Parcela atualizada com sucesso!', 'success');
+      }
+
+      // Ordena parcelas por número
+      contract.installments.sort((a, b) => a.number - b.number);
+      expandedContracts.add(contractId);
+
+      saveToStorage();
+      closeModal('modal-installment');
+      renderAll();
+    }
+
+    // ---------------------------------------------------------------------
+    // MODAL 3: BAIXA RÁPIDA & ESTORNO DE PAGAMENTO
+    // ---------------------------------------------------------------------
+    function openQuickPayModal(contractId, instId) {
+      const contract = contracts.find(c => c.id === contractId);
+      if (!contract) return;
+      const inst = (contract.installments || []).find(i => i.id === instId);
+      if (!inst) return;
+
+      const late = getInstallmentLateInfo(inst);
+
+      document.getElementById('pay-contract-id').value = contractId;
+      document.getElementById('pay-inst-id').value = instId;
+      document.getElementById('pay-modal-subtitle').textContent = `${contract.clientName} • Parcela #${inst.number} (Venc. ${formatDateBR(inst.dueDate)})`;
+
+      document.getElementById('pay-orig-amount').textContent = formatCurrency(inst.amount);
+      const lateRow = document.getElementById('pay-late-row');
+      if (late.isOverdue) {
+        lateRow.classList.remove('hidden');
+        document.getElementById('pay-late-label').textContent = `Multa + Mora (${late.daysLate} dia(s)):`;
+        document.getElementById('pay-late-charges').textContent = `+ ${formatCurrency(late.fineAmount + late.interestAmount)}`;
+      } else {
+        lateRow.classList.add('hidden');
+      }
+
+      document.getElementById('pay-suggested-total').textContent = formatCurrency(late.totalWithCharges);
+      document.getElementById('pay-date').value = getTodayISO();
+      document.getElementById('pay-amount').value = late.totalWithCharges.toFixed(2);
+      document.getElementById('pay-note').value = inst.note || '';
+
+      openModal('modal-pay');
+      lucide.createIcons();
+    }
+
+    function confirmQuickPay(event) {
+      event.preventDefault();
+      const contractId = document.getElementById('pay-contract-id').value;
+      const instId = document.getElementById('pay-inst-id').value;
+      const paidDate = document.getElementById('pay-date').value || getTodayISO();
+      const paidAmount = Number(document.getElementById('pay-amount').value) || 0;
+      const note = document.getElementById('pay-note').value.trim();
+
+      const contract = contracts.find(c => c.id === contractId);
+      if (!contract) return;
+      const inst = (contract.installments || []).find(i => i.id === instId);
+      if (!inst) return;
+
+      inst.status = 'paid';
+      inst.paidDate = paidDate;
+      inst.paidAmount = paidAmount;
+      if (note) inst.note = note;
+
+      saveToStorage();
+      closeModal('modal-pay');
+      showToast(`Parcela #${inst.number} baixada (${formatCurrency(paidAmount)})!`, 'success');
+      renderAll();
+    }
+
+    function undoInstallmentPayment(contractId, instId) {
+      openConfirmDialog({
+        title: 'Estornar Pagamento',
+        message: 'Deseja desfazer a baixa desta parcela e retorná-la para o status Pendente?',
+        confirmText: 'Sim, Estornar',
+        type: 'warning',
+        onConfirm: () => {
+          const contract = contracts.find(c => c.id === contractId);
+          if (!contract) return;
+          const inst = (contract.installments || []).find(i => i.id === instId);
+          if (!inst) return;
+
+          inst.status = 'pending';
+          inst.paidDate = null;
+          inst.paidAmount = null;
+
+          saveToStorage();
+          showToast(`Pagamento da parcela #${inst.number} estornado.`, 'info');
+          renderAll();
+        }
+      });
+    }
+
+    // ---------------------------------------------------------------------
+    // EXCLUSÃO DE PARCELA E CONTRATO
+    // ---------------------------------------------------------------------
+    function confirmDeleteInstallment(contractId, instId) {
+      const contract = contracts.find(c => c.id === contractId);
+      if (!contract) return;
+      const inst = (contract.installments || []).find(i => i.id === instId);
+      if (!inst) return;
+
+      openConfirmDialog({
+        title: `Excluir Parcela #${inst.number}`,
+        message: `Tem certeza que deseja remover a parcela #${inst.number} (${formatCurrency(inst.amount)}) do contrato de ${contract.clientName}?`,
+        confirmText: 'Excluir Parcela',
+        type: 'danger',
+        onConfirm: () => {
+          contract.installments = contract.installments.filter(i => i.id !== instId);
+          contract.installmentsCount = contract.installments.length;
+          saveToStorage();
+          showToast('Parcela removida do contrato.', 'info');
+          renderAll();
+        }
+      });
+    }
+
+    function confirmDeleteContract(contractId) {
+      const contract = contracts.find(c => c.id === contractId);
+      if (!contract) return;
+
+      openConfirmDialog({
+        title: 'Excluir Contrato',
+        message: `Tem certeza que deseja excluir permanentemente o lançamento de "${contract.clientName}" e todas as suas parcelas?`,
+        confirmText: 'Excluir Contrato',
+        type: 'danger',
+        onConfirm: () => {
+          contracts = contracts.filter(c => c.id !== contractId);
+          expandedContracts.delete(contractId);
+          saveToStorage();
+          showToast('Contrato excluído com sucesso.', 'info');
+          renderAll();
+        }
+      });
+    }
+
+    // ---------------------------------------------------------------------
+    // COBRANÇA VIA WHATSAPP
+    // ---------------------------------------------------------------------
+    function sendWhatsAppReminder(contractId, instId) {
+      const contract = contracts.find(c => c.id === contractId);
+      if (!contract) return;
+      const inst = (contract.installments || []).find(i => i.id === instId);
+      if (!inst) return;
+
+      const rawPhone = (contract.clientPhone || '').replace(/\D/g, '');
+      if (!rawPhone) {
+        showToast('Este cliente não possui número de WhatsApp cadastrado.', 'error');
+        return;
+      }
+
+      const phoneWithCountry = rawPhone.startsWith('55') ? rawPhone : `55${rawPhone}`;
+      const late = getInstallmentLateInfo(inst);
+      const totalInsts = (contract.installments || []).length;
+
+      let msg = `Olá, *${contract.clientName}*! Tudo bem?\n\n`;
+      if (late.isOverdue) {
+        msg += `Passando para lembrar sobre a *Parcela ${inst.number}/${totalInsts}* com vencimento em *${formatDateBR(inst.dueDate)}* (${late.daysLate} dia(s) em atraso).\n`;
+        msg += `• Valor original: ${formatCurrency(inst.amount)}\n`;
+        msg += `• Valor atualizado c/ encargos: *${formatCurrency(late.totalWithCharges)}*\n`;
+      } else {
+        msg += `Lembrete amigável referente à *Parcela ${inst.number}/${totalInsts}*:\n`;
+        msg += `• Vencimento: *${formatDateBR(inst.dueDate)}*\n`;
+        msg += `• Valor: *${formatCurrency(inst.amount)}*\n`;
+      }
+
+      if (settings.pixKey && settings.pixKey.trim() !== '') {
+        msg += `\n💠 *Chave PIX para pagamento:*\n${settings.pixKey.trim()}\n`;
+      }
+
+      msg += `\nQualquer dúvida, estou à disposição!`;
+
+      const url = `https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    // ---------------------------------------------------------------------
+    // CONFIGURAÇÕES, BACKUP JSON & DADOS DE EXEMPLO
+    // ---------------------------------------------------------------------
+    function openSettingsModal() {
+      document.getElementById('set-fine').value = settings.finePercent;
+      document.getElementById('set-daily-interest').value = settings.dailyInterestPercent;
+      document.getElementById('set-pix').value = settings.pixKey || '';
+      openModal('modal-settings');
+      lucide.createIcons();
+    }
+
+    function saveSettings(event) {
+      event.preventDefault();
+      settings.finePercent = Number(document.getElementById('set-fine').value) || 0;
+      settings.dailyInterestPercent = Number(document.getElementById('set-daily-interest').value) || 0;
+      settings.pixKey = document.getElementById('set-pix').value.trim();
+
+      saveToStorage();
+      closeModal('modal-settings');
+      showToast('Configurações de encargos e PIX salvas!', 'success');
+      renderAll();
+    }
+
+    function exportBackupJSON() {
+      const payload = {
+        app: 'CrediFlow',
+        version: '2.0',
+        exportedAt: new Date().toISOString(),
+        settings,
+        contracts
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `crediflow-backup-${getTodayISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup JSON exportado com sucesso!', 'success');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          let importedContracts = [];
+
+          // Compatível tanto com objeto completo { contracts, settings } quanto array direto de contratos
+          if (Array.isArray(parsed)) {
+            importedContracts = parsed;
+          } else if (parsed && Array.isArray(parsed.contracts)) {
+            importedContracts = parsed.contracts;
+            if (parsed.settings) {
+              settings = { ...settings, ...parsed.settings };
+            }
+          } else {
+            throw new Error('Formato de arquivo inválido.');
+          }
+
+          // Normaliza estrutura básica para garantir compatibilidade com backups antigos
+          contracts = importedContracts.map(c => ({
+            id: c.id || generateId('ctr'),
+            createdAt: c.createdAt || new Date().toISOString(),
+            clientName: c.clientName || c.nome || 'Cliente sem nome',
+            clientPhone: c.clientPhone || c.telefone || '',
+            clientDoc: c.clientDoc || c.cpf || '',
+            principal: Number(c.principal || c.valorEmprestado || 0),
+            rate: Number(c.rate || c.taxaJuros || 0),
+            interestMode: c.interestMode || 'total',
+            installmentsCount: Number(c.installmentsCount || (c.installments ? c.installments.length : 1)),
+            frequency: c.frequency || 'monthly',
+            startDate: c.startDate || getTodayISO(),
+            notes: c.notes || c.observacoes || '',
+            installments: Array.isArray(c.installments) ? c.installments.map((inst, idx) => ({
+              id: inst.id || generateId('inst'),
+              number: Number(inst.number || idx + 1),
+              dueDate: inst.dueDate || inst.vencimento || getTodayISO(),
+              amount: Number(inst.amount || inst.valor || 0),
+              status: inst.status === 'paid' || inst.pago ? 'paid' : 'pending',
+              paidDate: inst.paidDate || inst.dataPagamento || null,
+              paidAmount: inst.paidAmount !== undefined ? inst.paidAmount : null,
+              note: inst.note || ''
+            })) : []
+          }));
+
+          saveToStorage();
+          closeModal('modal-settings');
+          showToast(`${contracts.length} contrato(s) restaurado(s) do backup!`, 'success');
+          renderAll();
+        } catch (err) {
+          console.error(err);
+          showToast('Arquivo JSON inválido ou corrompido.', 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function loadSampleData() {
+      const today = getTodayISO();
+      const past10 = addPeriodToDate(today, 'daily', -10);
+      const past40 = addPeriodToDate(today, 'daily', -40);
+      const in15 = addPeriodToDate(today, 'daily', 15);
+      const in45 = addPeriodToDate(today, 'daily', 45);
+
+      const sampleContracts = [
+        {
+          id: generateId('ctr'),
+          createdAt: new Date().toISOString(),
+          clientName: 'Mariana Costa Oliveira',
+          clientPhone: '(73) 99812-4410',
+          clientDoc: '124.567.890-12',
+          principal: 2000,
+          rate: 25,
+          interestMode: 'total',
+          installmentsCount: 5,
+          frequency: 'monthly',
+          startDate: past40,
+          notes: 'Promissória assinada • Indicação João',
+          installments: [
+            { id: generateId('inst'), number: 1, dueDate: past10, amount: 500, status: 'paid', paidDate: past10, paidAmount: 500, note: 'Pago via PIX em dia' },
+            { id: generateId('inst'), number: 2, dueDate: in15, amount: 500, status: 'pending', paidDate: null, paidAmount: null, note: '' },
+            { id: generateId('inst'), number: 3, dueDate: in45, amount: 500, status: 'pending', paidDate: null, paidAmount: null, note: '' },
+            { id: generateId('inst'), number: 4, dueDate: addPeriodToDate(in45, 'monthly', 1), amount: 500, status: 'pending', paidDate: null, paidAmount: null, note: '' },
+            { id: generateId('inst'), number: 5, dueDate: addPeriodToDate(in45, 'monthly', 2), amount: 500, status: 'pending', paidDate: null, paidAmount: null, note: '' }
+          ]
+        },
+        {
+          id: generateId('ctr'),
+          createdAt: new Date().toISOString(),
+          clientName: 'Roberto Almeida Santos',
+          clientPhone: '(73) 99145-7721',
+          clientDoc: '389.201.445-09',
+          principal: 1200,
+          rate: 20,
+          interestMode: 'total',
+          installmentsCount: 3,
+          frequency: 'monthly',
+          startDate: past40,
+          notes: 'Comércio Centro',
+          installments: [
+            { id: generateId('inst'), number: 1, dueDate: past10, amount: 480, status: 'pending', paidDate: null, paidAmount: null, note: 'Prometeu quitar até sexta' },
+            { id: generateId('inst'), number: 2, dueDate: in15, amount: 480, status: 'pending', paidDate: null, paidAmount: null, note: '' },
+            { id: generateId('inst'), number: 3, dueDate: in45, amount: 480, status: 'pending', paidDate: null, paidAmount: null, note: '' }
+          ]
+        },
+        {
+          id: generateId('ctr'),
+          createdAt: new Date().toISOString(),
+          clientName: 'Fernanda Lima Souza',
+          clientPhone: '(73) 98833-1029',
+          clientDoc: '098.765.432-10',
+          principal: 800,
+          rate: 15,
+          interestMode: 'total',
+          installmentsCount: 2,
+          frequency: 'biweekly',
+          startDate: past40,
+          notes: 'Cliente recorrente VIP',
+          installments: [
+            { id: generateId('inst'), number: 1, dueDate: addPeriodToDate(past40, 'biweekly', 1), amount: 460, status: 'paid', paidDate: addPeriodToDate(past40, 'biweekly', 1), paidAmount: 460, note: '' },
+            { id: generateId('inst'), number: 2, dueDate: past10, amount: 460, status: 'paid', paidDate: past10, paidAmount: 460, note: 'Quitado antecipado' }
+          ]
+        }
+      ];
+
+      contracts = [...sampleContracts, ...contracts];
+      expandedContracts.add(sampleContracts[0].id);
+      expandedContracts.add(sampleContracts[1].id);
+      saveToStorage();
+      showToast('3 contratos de exemplo carregados!', 'success');
+      renderAll();
+    }
+
+    // ---------------------------------------------------------------------
+    // CONTROLE DE MODAIS, CONFIRMAÇÃO E TOASTS
+    // ---------------------------------------------------------------------
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function openConfirmDialog({ title, message, confirmText = 'Confirmar', type = 'danger', onConfirm }) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+
+      const okBtn = document.getElementById('confirm-ok-btn');
+      const iconWrap = document.getElementById('confirm-icon-wrap');
+
+      okBtn.textContent = confirmText;
+      if (type === 'warning') {
+        iconWrap.className = 'w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0';
+        okBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 transition cursor-pointer';
+      } else {
+        iconWrap.className = 'w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0';
+        okBtn.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition cursor-pointer';
+      }
+
+      okBtn.onclick = () => {
+        closeModal('modal-confirm');
+        if (typeof onConfirm === 'function') onConfirm();
+      };
+
+      openModal('modal-confirm');
+      lucide.createIcons();
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+
+      const styles = {
+        success: 'bg-slate-900 text-white border-slate-800',
+        error: 'bg-rose-600 text-white border-rose-700',
+        info: 'bg-indigo-600 text-white border-indigo-700'
+      };
+      const icons = {
+        success: 'check-circle-2',
+        error: 'alert-circle',
+        info: 'info'
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${styles[type] || styles.success}`;
+      toast.innerHTML = `
+        <i data-lucide="${icons[type] || 'check-circle-2'}" class="w-4 h-4 shrink-0"></i>
+        <span class="flex-1">${escapeHTML(message)}</span>
+      `;
+
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    function escapeHTML(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
